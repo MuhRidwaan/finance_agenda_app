@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Inisialisasi locale Indonesia untuk format tanggal & angka.
   await initializeDateFormatting('id_ID', null);
+  // Load environment variables dari .env
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {}
   runApp(
     const ProviderScope(child: FinanceAgendaApp()),
   );

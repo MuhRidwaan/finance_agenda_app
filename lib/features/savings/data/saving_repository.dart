@@ -89,7 +89,13 @@ class SavingRepository {
   /// GET /api/savings/:id/contributions
   Future<List<dynamic>> fetchContributions(String goalId) async {
     final response = await dio.get('/api/savings/$goalId/contributions');
-    return response.data['data'] as List<dynamic>? ?? [];
+    final data = response.data['data'];
+    if (data is List) {
+      return data;
+    } else if (data is Map<String, dynamic> && data['history'] is List) {
+      return data['history'] as List<dynamic>;
+    }
+    return [];
   }
 }
 

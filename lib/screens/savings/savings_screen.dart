@@ -244,6 +244,7 @@ class _SavingGoalCard extends StatelessWidget {
             const SizedBox(height: 16),
 
             // ── Action Buttons ────────────────────────────────────────
+            // Baris 1: Setor (kiri) & Tarik (kanan)
             Row(
               children: [
                 Expanded(
@@ -270,17 +271,21 @@ class _SavingGoalCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: onInvite,
-                  icon: const Icon(Icons.person_add_outlined, size: 18),
-                  label: const Text('Undang'),
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            // Baris 2: Undang Anggota
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onInvite,
+                icon: const Icon(Icons.person_add_outlined, size: 18),
+                label: const Text('Undang Anggota'),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
             ),
             const SizedBox(height: 8),
             // Detail button

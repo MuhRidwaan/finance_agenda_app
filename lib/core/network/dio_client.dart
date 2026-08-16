@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -6,15 +7,20 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 // Constants
 // ---------------------------------------------------------------------------
 
-/// Base URL untuk device fisik via USB tethering.
-/// Ganti IP ini sesuai hasil `ipconfig` di komputer kamu.
-const String kBaseUrl = 'http://192.168.1.13:8080';
+/// Base URL dibaca dari file .env (fallback ke production Vercel URL).
+String get kBaseUrl =>
+    dotenv.env['BASE_URL'] ?? 'https://keuangan-go-api.vercel.app';
 
 /// Key used to store/retrieve the JWT token in FlutterSecureStorage.
 const String kTokenKey = 'auth_token';
 
 /// Paths that do NOT require an Authorization header.
-const List<String> _publicPaths = ['/api/login', '/api/register'];
+const List<String> _publicPaths = [
+  '/api/login',
+  '/api/register',
+  '/api/forgot-password',
+  '/api/reset-password',
+];
 
 // ---------------------------------------------------------------------------
 // Secure Storage Provider

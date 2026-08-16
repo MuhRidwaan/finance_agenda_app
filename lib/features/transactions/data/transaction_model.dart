@@ -23,7 +23,8 @@ class TransactionModel {
   factory TransactionModel.fromJson(Map<String, dynamic> json) {
     // Kategori bisa nested atau hanya ID — tangani keduanya.
     final catJson = json['category'] as Map<String, dynamic>?;
-    final category = catJson != null
+    final catName = catJson?['name'] as String? ?? '';
+    final category = (catJson != null && catName.isNotEmpty)
         ? Category.fromJson(catJson)
         : Category(
             id: json['category_id'] as String? ?? '',

@@ -3,7 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../agendas/providers/agenda_provider.dart';
+import '../../notifications/providers/notification_provider.dart';
+import '../../savings/providers/saving_provider.dart';
+import '../../transactions/data/category_repository.dart';
+import '../../transactions/providers/transaction_provider.dart';
 import '../data/auth_repository.dart';
+import 'user_provider.dart';
 
 // ---------------------------------------------------------------------------
 // Auth State
@@ -45,10 +51,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   AuthNotifier({
     required this.repository,
     required this.storage,
+    required this.ref,
   }) : super(const AuthInitial());
 
   final AuthRepository repository;
   final FlutterSecureStorage storage;
+  final Ref ref;
 
   // ── Login ────────────────────────────────────────────────────────────────
 
@@ -61,6 +69,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final result = await repository.login(email: email, password: password);
       // Persist token securely.
       await storage.write(key: kTokenKey, value: result.token);
+      
+      // Invalidate & refresh cached user profile and all feature data
+      _refreshAllUserData();
+
       state = AuthSuccess(token: result.token);
     } on DioException catch (e) {
       state = AuthError(message: _parseDioError(e));
@@ -92,7 +104,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await storage.delete(key: kTokenKey);
+    // Invalidate cached user profile & clear all data in providers
+    _refreshAllUserData();
     state = const AuthInitial();
+  }
+
+  void _refreshAllUserData() {
+    ref.invalidate(userInfoProvider);
+    ref.invalidate(categoriesProvider);
+    ref.read(transactionNotifierProvider.notifier).fetchTransactions();
+    ref.read(agendaNotifierProvider.notifier).fetchAgendas();
+    ref.read(savingNotifierProvider.notifier).fetchGoals();
+    ref.read(notificationNotifierProvider.notifier).fetchNotifications();
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -128,6 +151,7 @@ final authNotifierProvider =
   return AuthNotifier(
     repository: ref.watch(authRepositoryProvider),
     storage: ref.watch(secureStorageProvider),
+    ref: ref,
   );
 });
 

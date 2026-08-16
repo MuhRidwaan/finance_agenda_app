@@ -13,10 +13,11 @@ class Category {
   final String icon; // nama icon dari API (string)
 
   factory Category.fromJson(Map<String, dynamic> json) {
+    final rawName = json['name'] as String? ?? '';
     return Category(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      type: json['type'] as String,
+      id: json['id'] as String? ?? '',
+      name: rawName.isNotEmpty ? rawName : 'Lainnya',
+      type: json['type'] as String? ?? 'expense',
       icon: json['icon'] as String? ?? 'tag',
     );
   }

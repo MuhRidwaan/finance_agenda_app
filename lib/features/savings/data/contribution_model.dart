@@ -22,11 +22,15 @@ class Contribution {
 
   factory Contribution.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
+    final userName = json['contributor_name'] as String? ??
+        json['user_name'] as String? ??
+        user?['name'] as String? ??
+        'Anggota';
     return Contribution(
       id: json['id'] as String,
       goalId: json['goal_id'] as String? ?? '',
       userId: json['user_id'] as String? ?? '',
-      userName: user?['name'] as String? ?? 'Anggota',
+      userName: userName,
       amount: (json['amount'] as num).toDouble().abs(),
       date: DateTime.parse(json['date'] as String),
       type: json['type'] as String? ?? 'contribute',

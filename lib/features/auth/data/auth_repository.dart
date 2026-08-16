@@ -75,6 +75,47 @@ class AuthRepository {
     );
     return RegisterResponse.fromJson(response.data as Map<String, dynamic>);
   }
+
+  /// POST /api/forgot-password — requests a password reset token.
+  Future<String?> forgotPassword(String email) async {
+    final response = await dio.post(
+      '/api/forgot-password',
+      data: {'email': email},
+    );
+    final data = response.data['data'];
+    if (data is Map<String, dynamic> && data['token'] != null) {
+      return data['token'] as String;
+    }
+    return null;
+  }
+
+  /// POST /api/reset-password — resets password using token.
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await dio.post(
+      '/api/reset-password',
+      data: {
+        'token': token,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  /// POST /api/change-password — changes password for authenticated user.
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    await dio.post(
+      '/api/change-password',
+      data: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
