@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/services/local_cache_service.dart';
 import 'router/router.dart';
 
 /// Global border radius constant used consistently across card/container widgets.
@@ -17,8 +19,17 @@ void main() async {
   try {
     await dotenv.load(fileName: '.env');
   } catch (_) {}
+
+  // Inisialisasi SharedPreferences untuk offline caching
+  final prefs = await SharedPreferences.getInstance();
+
   runApp(
-    const ProviderScope(child: FinanceAgendaApp()),
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+      child: const FinanceAgendaApp(),
+    ),
   );
 }
 

@@ -2,14 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/local_cache_service.dart';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-/// Base URL dibaca dari file .env (fallback ke production Vercel URL).
-String get kBaseUrl =>
-    dotenv.env['BASE_URL'] ?? 'https://keuangan-go-api.vercel.app';
+// Production Server Vercel URL (di-comment untuk debugging local):
+// const String kProductionUrl = 'https://keuangan-go-api.vercel.app';
+
+/// Base URL dibaca dari file .env (fallback ke local ADB reverse 127.0.0.1:8080).
+String get kBaseUrl => dotenv.env['BASE_URL'] ?? 'http://127.0.0.1:8080';
 
 /// Key used to store/retrieve the JWT token in FlutterSecureStorage.
 const String kTokenKey = 'auth_token';
@@ -23,8 +26,22 @@ const List<String> _publicPaths = [
 ];
 
 // ---------------------------------------------------------------------------
-// Secure Storage Provider
+// Secure Storage Provider & Helper
 // ---------------------------------------------------------------------------
+
+/// Safe extension for FlutterSecureStorage to handle decryption/Keystore errors gracefully.
+extension SafeFlutterSecureStorage on FlutterSecureStorage {
+  Future<String?> safeRead({required String key}) async {
+    try {
+      return await read(key: key);
+    } catch (_) {
+      try {
+        await delete(key: key);
+      } catch (_) {}
+      return null;
+    }
+  }
+}
 
 /// Provides a singleton FlutterSecureStorage instance across the app.
 final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
@@ -35,9 +52,10 @@ final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
 // Dio Provider
 // ---------------------------------------------------------------------------
 
-/// Provides a configured Dio instance with the auth interceptor attached.
+/// Provides a configured Dio instance with the auth interceptor and offline cache attached.
 final dioProvider = Provider<Dio>((ref) {
   final storage = ref.watch(secureStorageProvider);
+  final cacheService = ref.watch(localCacheServiceProvider);
 
   final dio = Dio(
     BaseOptions(
@@ -49,9 +67,64 @@ final dioProvider = Provider<Dio>((ref) {
   );
 
   dio.interceptors.add(AuthInterceptor(storage: storage, dio: dio));
+  dio.interceptors.add(OfflineCacheInterceptor(cacheService: cacheService));
+  dio.interceptors.add(
+    LogInterceptor(
+      request: true,
+      requestHeader: true,
+      requestBody: true,
+      responseHeader: false,
+      responseBody: true,
+      error: true,
+    ),
+  );
 
   return dio;
 });
+
+// ---------------------------------------------------------------------------
+// Offline Cache Interceptor
+// ---------------------------------------------------------------------------
+
+/// Intercepts GET requests to save responses locally and serve cached data when offline.
+class OfflineCacheInterceptor extends Interceptor {
+  OfflineCacheInterceptor({required this.cacheService});
+
+  final LocalCacheService cacheService;
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (response.requestOptions.method == 'GET' &&
+        response.statusCode == 200 &&
+        response.data != null) {
+      final cacheKey = response.requestOptions.uri.toString();
+      cacheService.saveCache(cacheKey, response.data);
+    }
+    handler.next(response);
+  }
+
+  @override
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    // If request was a GET and experienced connection error / server offline
+    if (err.requestOptions.method == 'GET') {
+      final cacheKey = err.requestOptions.uri.toString();
+      final cachedData = cacheService.getCache(cacheKey);
+
+      if (cachedData != null) {
+        // Serve offline cached data seamlessly!
+        return handler.resolve(
+          Response(
+            requestOptions: err.requestOptions,
+            data: cachedData,
+            statusCode: 200,
+            statusMessage: 'OK (Offline Cache)',
+          ),
+        );
+      }
+    }
+    handler.next(err);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Auth Interceptor
@@ -73,7 +146,7 @@ class AuthInterceptor extends Interceptor {
     // Skip auth header for public endpoints.
     final isPublic = _publicPaths.any((p) => options.path.endsWith(p));
     if (!isPublic) {
-      final token = await storage.read(key: kTokenKey);
+      final token = await storage.safeRead(key: kTokenKey);
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }

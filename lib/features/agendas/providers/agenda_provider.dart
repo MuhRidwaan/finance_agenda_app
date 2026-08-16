@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../data/agenda_model.dart';
 import '../data/agenda_repository.dart';
 
@@ -28,11 +29,15 @@ class AgendaState {
 }
 
 class AgendaNotifier extends StateNotifier<AgendaState> {
-  AgendaNotifier({required this.repository}) : super(const AgendaState()) {
+  AgendaNotifier({
+    required this.repository,
+    required this.localNotificationService,
+  }) : super(const AgendaState()) {
     fetchAgendas();
   }
 
   final AgendaRepository repository;
+  final LocalNotificationService localNotificationService;
 
   Future<void> fetchAgendas() async {
     state = state.copyWith(isLoading: true, errorMessage: null);
@@ -40,6 +45,11 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
       final agendas = await repository.fetchAgendas();
       agendas.sort((a, b) => b.startDate.compareTo(a.startDate));
       state = state.copyWith(agendas: agendas, isLoading: false);
+
+      // Jadwalkan otomatis pengingat H-1, 2 jam, 1 jam untuk semua agenda mendatang
+      for (final a in agendas) {
+        localNotificationService.scheduleAgendaReminders(a);
+      }
     } catch (_) {
       state = state.copyWith(
           isLoading: false, errorMessage: 'Gagal memuat agenda.');
@@ -61,6 +71,9 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
       final updated = [agenda, ...state.agendas]
         ..sort((a, b) => b.startDate.compareTo(a.startDate));
       state = state.copyWith(agendas: updated);
+
+      // Jadwalkan pengingat otomatis untuk agenda baru ini
+      localNotificationService.scheduleAgendaReminders(agenda);
       return true;
     } catch (_) {
       return false;
@@ -84,6 +97,9 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
       final list = state.agendas.map((a) => a.id == id ? updated : a).toList()
         ..sort((a, b) => b.startDate.compareTo(a.startDate));
       state = state.copyWith(agendas: list);
+
+      // Perbarui jadwal pengingat untuk agenda ini
+      localNotificationService.scheduleAgendaReminders(updated);
       return true;
     } catch (_) {
       return false;
@@ -95,6 +111,9 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
       await repository.deleteAgenda(id);
       state = state.copyWith(
           agendas: state.agendas.where((a) => a.id != id).toList());
+
+      // Batalkan semua pengingat terdaftar untuk agenda ini
+      localNotificationService.cancelAgendaReminders(id);
       return true;
     } catch (_) {
       return false;
@@ -116,5 +135,8 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
 
 final agendaNotifierProvider =
     StateNotifierProvider<AgendaNotifier, AgendaState>((ref) {
-  return AgendaNotifier(repository: ref.watch(agendaRepositoryProvider));
+  return AgendaNotifier(
+    repository: ref.watch(agendaRepositoryProvider),
+    localNotificationService: ref.watch(localNotificationServiceProvider),
+  );
 });

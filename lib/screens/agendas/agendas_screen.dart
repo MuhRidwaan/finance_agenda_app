@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/sheet_widgets.dart';
@@ -17,7 +18,7 @@ class AgendasScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Agenda')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAgendaFormSheet(context, ref),
+        onPressed: () => showAgendaFormSheet(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Buat Agenda'),
       ),
@@ -60,9 +61,9 @@ class AgendasScreen extends ConsumerWidget {
         final agenda = state.agendas[index];
         return _AgendaCard(
           agenda: agenda,
-          onInvite: () => _showInviteSheet(context, ref, agenda.id),
-          onEdit: () => _showAgendaFormSheet(context, ref, existing: agenda),
-          onDelete: () => _confirmDelete(context, ref, agenda),
+          onInvite: () => showInviteAgendaSheet(context, ref, agenda.id),
+          onEdit: () => showAgendaFormSheet(context, ref, existing: agenda),
+          onDelete: () => confirmDeleteAgenda(context, ref, agenda),
         );
       },
     );
@@ -111,10 +112,13 @@ class _AgendaCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(kBorderRadius)),
       elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(kBorderRadius),
+        onTap: () => context.push('/agendas/${agenda.id}/detail', extra: agenda),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Header ──────────────────────────────────────────────
             Row(
@@ -237,7 +241,8 @@ class _AgendaCard extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   String _fmtDt(DateTime dt) =>
@@ -248,7 +253,7 @@ class _AgendaCard extends StatelessWidget {
 // Sheet launchers
 // ---------------------------------------------------------------------------
 
-void _showAgendaFormSheet(BuildContext context, WidgetRef ref,
+void showAgendaFormSheet(BuildContext context, WidgetRef ref,
     {Agenda? existing}) {
   showModalBottomSheet(
     context: context,
@@ -256,11 +261,11 @@ void _showAgendaFormSheet(BuildContext context, WidgetRef ref,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (_) => _AgendaFormSheet(ref: ref, existing: existing),
+    builder: (_) => AgendaFormSheet(ref: ref, existing: existing),
   );
 }
 
-void _showInviteSheet(BuildContext context, WidgetRef ref, String agendaId) {
+void showInviteAgendaSheet(BuildContext context, WidgetRef ref, String agendaId) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -275,8 +280,8 @@ void _showInviteSheet(BuildContext context, WidgetRef ref, String agendaId) {
   );
 }
 
-Future<void> _confirmDelete(
-    BuildContext context, WidgetRef ref, Agenda agenda) async {
+Future<void> confirmDeleteAgenda(
+    BuildContext context, WidgetRef ref, Agenda agenda, {VoidCallback? onSuccess}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -303,6 +308,7 @@ Future<void> _confirmDelete(
             Text(ok ? 'Agenda berhasil dihapus.' : 'Gagal menghapus agenda.'),
         backgroundColor: ok ? const Color(0xFF00897B) : Colors.red,
       ));
+      if (ok && onSuccess != null) onSuccess();
     }
   }
 }
@@ -311,16 +317,16 @@ Future<void> _confirmDelete(
 // Agenda Form Sheet (Create & Edit)
 // ---------------------------------------------------------------------------
 
-class _AgendaFormSheet extends StatefulWidget {
-  const _AgendaFormSheet({required this.ref, this.existing});
+class AgendaFormSheet extends StatefulWidget {
+  const AgendaFormSheet({super.key, required this.ref, this.existing});
   final WidgetRef ref;
   final Agenda? existing;
 
   @override
-  State<_AgendaFormSheet> createState() => _AgendaFormSheetState();
+  State<AgendaFormSheet> createState() => _AgendaFormSheetState();
 }
 
-class _AgendaFormSheetState extends State<_AgendaFormSheet> {
+class _AgendaFormSheetState extends State<AgendaFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleCtrl;
   late final TextEditingController _descCtrl;

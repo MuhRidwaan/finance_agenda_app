@@ -8,6 +8,8 @@ import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/register_screen.dart';
 import '../features/notifications/providers/notification_provider.dart';
 import '../features/savings/data/saving_model.dart';
+import '../features/agendas/data/agenda_model.dart';
+import '../screens/agendas/agenda_detail_screen.dart';
 import '../screens/agendas/agendas_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
@@ -23,7 +25,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     refreshListenable: notifier,
     redirect: (context, state) async {
-      final token = await ref.read(secureStorageProvider).read(key: kTokenKey);
+      final token =
+          await ref.read(secureStorageProvider).safeRead(key: kTokenKey);
       final hasToken = token != null && token.isNotEmpty;
       final path = state.uri.path;
       final isAuthRoute = path == '/login' || path == '/register';
@@ -53,6 +56,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final goal = state.extra as SavingGoal;
           return SavingDetailScreen(goal: goal);
+        },
+      ),
+      GoRoute(
+        path: '/agendas/:id/detail',
+        builder: (context, state) {
+          final agenda = state.extra as Agenda;
+          return AgendaDetailScreen(agenda: agenda);
         },
       ),
 

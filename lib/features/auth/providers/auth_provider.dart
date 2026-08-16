@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/services/local_cache_service.dart';
 import '../../agendas/providers/agenda_provider.dart';
 import '../../notifications/providers/notification_provider.dart';
 import '../../savings/providers/saving_provider.dart';
@@ -104,6 +105,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await storage.delete(key: kTokenKey);
+    // Clear all local disk cache on logout
+    await ref.read(localCacheServiceProvider).clearAllCache();
     // Invalidate cached user profile & clear all data in providers
     _refreshAllUserData();
     state = const AuthInitial();
@@ -159,5 +162,5 @@ final authNotifierProvider =
 /// Used by the router to decide the initial route on app launch.
 final authTokenProvider = FutureProvider<String?>((ref) async {
   final storage = ref.watch(secureStorageProvider);
-  return storage.read(key: kTokenKey);
+  return storage.safeRead(key: kTokenKey);
 });

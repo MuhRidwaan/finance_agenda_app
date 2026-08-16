@@ -20,7 +20,7 @@ class UserInfo {
 /// Returns null if no token is stored or decoding fails.
 final userInfoProvider = FutureProvider<UserInfo?>((ref) async {
   final storage = ref.watch(secureStorageProvider);
-  final token = await storage.read(key: kTokenKey);
+  final token = await storage.safeRead(key: kTokenKey);
   if (token == null || token.isEmpty) return null;
 
   try {
@@ -40,10 +40,18 @@ final userInfoProvider = FutureProvider<UserInfo?>((ref) async {
       utf8.decode(base64Url.decode(normalizeBase64(parts[1]))),
     ) as Map<String, dynamic>;
 
+    final email = payload['email']?.toString() ?? '';
+    final rawName = payload['name']?.toString() ?? payload['username']?.toString();
+    String name = (rawName != null && rawName.isNotEmpty) ? rawName : '';
+    if ((name.isEmpty || name == 'Pengguna') && email.contains('@')) {
+      name = email.split('@').first;
+    }
+    if (name.isEmpty) name = 'Pengguna';
+
     return UserInfo(
       id: payload['user_id']?.toString() ?? payload['sub']?.toString() ?? '',
-      name: payload['name']?.toString() ?? 'Pengguna',
-      email: payload['email']?.toString() ?? '',
+      name: name,
+      email: email,
     );
   } catch (_) {
     return null;

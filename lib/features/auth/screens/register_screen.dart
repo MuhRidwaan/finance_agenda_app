@@ -67,10 +67,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // ── Header ────────────────────────────────────────────
-                  const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    size: 72,
-                    color: Color(0xFF00897B),
+                  Image.asset(
+                    'assets/images/logo_finance_planning.ico',
+                    height: 80,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      size: 72,
+                      color: Color(0xFF00897B),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
