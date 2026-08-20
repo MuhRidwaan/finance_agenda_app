@@ -6,11 +6,77 @@ import '../../features/transactions/data/transaction_model.dart';
 import '../../features/transactions/providers/transaction_provider.dart';
 import '../../features/transactions/screens/add_transaction_sheet.dart';
 
-class TransactionsScreen extends ConsumerWidget {
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  final ScrollController _scrollController = ScrollController();
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref
+          .read(transactionNotifierProvider.notifier)
+          .fetchTransactions(isRefresh: false);
+    }
+  }
+
+  Future<void> _pickDateRange() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDateRange: _startDate != null && _endDate != null
+          ? DateTimeRange(start: _startDate!, end: _endDate!)
+          : null,
+    );
+
+    if (picked != null) {
+      setState(() {
+        _startDate = picked.start;
+        _endDate = picked.end;
+      });
+      ref.read(transactionNotifierProvider.notifier).fetchTransactions(
+            startDate: _startDate!.toString().substring(0, 10),
+            endDate: _endDate!.toString().substring(0, 10),
+            isRefresh: true,
+          );
+    }
+  }
+
+  void _clearDateFilter() {
+    setState(() {
+      _startDate = null;
+      _endDate = null;
+    });
+    ref.read(transactionNotifierProvider.notifier).fetchTransactions(
+          startDate: '',
+          endDate: '',
+          isRefresh: true,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final txState = ref.watch(transactionNotifierProvider);
 
     return Scaffold(
@@ -39,16 +105,64 @@ class TransactionsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Tambah'),
       ),
-      body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(transactionNotifierProvider.notifier).fetchTransactions(),
-        child: _buildBody(context, ref, txState),
+      body: Column(
+        children: [
+          // ── Date Range Filter Bar ─────────────────────────────────
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: _pickDateRange,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.filter_alt_outlined, size: 18, color: Color(0xFF00897B)),
+                          const SizedBox(width: 8),
+                          Text(
+                            _startDate != null && _endDate != null
+                                ? '${formatTanggal(_startDate!)} - ${formatTanggal(_endDate!)}'
+                                : 'Filter Rentang Tanggal',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: _startDate != null ? FontWeight.bold : FontWeight.normal,
+                              color: _startDate != null ? const Color(0xFF00897B) : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_startDate != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: _clearDateFilter,
+                    tooltip: 'Hapus Filter',
+                  ),
+              ],
+            ),
+          ),
+
+          // ── Transactions List dengan Infinite Scroll ─────────────
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref
+                  .read(transactionNotifierProvider.notifier)
+                  .fetchTransactions(isRefresh: true),
+              child: _buildBody(context, txState),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildBody(
-      BuildContext context, WidgetRef ref, TransactionState state) {
+  Widget _buildBody(BuildContext context, TransactionState state) {
     if (state.isLoading && state.transactions.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -82,10 +196,17 @@ class TransactionsScreen extends ConsumerWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: state.transactions.length,
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      itemCount: state.transactions.length + (state.isLoadingMore ? 1 : 0),
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
+        if (index == state.transactions.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
         final tx = state.transactions[index];
         return _TransactionTile(
           transaction: tx,
@@ -131,10 +252,6 @@ class TransactionsScreen extends ConsumerWidget {
     }
   }
 }
-
-// ---------------------------------------------------------------------------
-// Transaction Tile with Edit/Delete popup
-// ---------------------------------------------------------------------------
 
 class _TransactionTile extends StatelessWidget {
   const _TransactionTile({
@@ -207,7 +324,6 @@ class _TransactionTile extends StatelessWidget {
               ),
             ],
           ),
-          // ── Edit / Delete menu ─────────────────────────────────────
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (val) {

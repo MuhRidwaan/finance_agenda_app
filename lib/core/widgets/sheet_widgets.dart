@@ -1,5 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../network/dio_client.dart';
+
+// ---------------------------------------------------------------------------
+// Provider Kontak Riwayat
+// ---------------------------------------------------------------------------
+
+class ContactItem {
+  const ContactItem({required this.id, required this.name, required this.email});
+  final String id;
+  final String name;
+  final String email;
+
+  factory ContactItem.fromJson(Map<String, dynamic> json) {
+    return ContactItem(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Pengguna',
+      email: json['email'] as String? ?? '',
+    );
+  }
+}
+
+final recentContactsProvider = FutureProvider<List<ContactItem>>((ref) async {
+  try {
+    final dio = ref.watch(dioProvider);
+    final response = await dio.get('/api/contacts');
+    final data = response.data['data'];
+    if (data == null) return [];
+    return (data as List<dynamic>)
+        .map((e) => ContactItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+  } catch (_) {
+    return [];
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Shared bottom-sheet widgets used by Savings and Agendas screens.
@@ -123,7 +157,7 @@ class SheetSubmitButton extends StatelessWidget {
   }
 }
 
-/// Sheet untuk mengundang anggota via email — dipakai oleh Savings dan Agendas.
+/// Sheet untuk mengundang anggota via email — dengan dukungan Kontak Riwayat.
 class InviteMemberSheet extends ConsumerStatefulWidget {
   const InviteMemberSheet({super.key, required this.onInvite});
 
@@ -166,6 +200,8 @@ class _InviteMemberSheetState extends ConsumerState<InviteMemberSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final contactsAsync = ref.watch(recentContactsProvider);
+
     return SheetWrapper(
       title: 'Undang Anggota',
       child: Form(
@@ -179,15 +215,62 @@ class _InviteMemberSheetState extends ConsumerState<InviteMemberSheet> {
               icon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               validator: (v) {
-                if (v == null || v.trim().isEmpty)
+                if (v == null || v.trim().isEmpty) {
                   return 'Email tidak boleh kosong';
+                }
                 final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
-                if (!emailRegex.hasMatch(v.trim()))
+                if (!emailRegex.hasMatch(v.trim())) {
                   return 'Format email tidak valid';
+                }
                 return null;
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
+            // ── Recent Contacts Selection ─────────────────────────────
+            contactsAsync.when(
+              data: (contacts) {
+                if (contacts.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pilih dari kontak pernah diundang:',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: contacts.map((c) {
+                        return ActionChip(
+                          avatar: CircleAvatar(
+                            backgroundColor: Colors.teal.shade100,
+                            child: Text(
+                              c.name.isNotEmpty ? c.name[0].toUpperCase() : 'U',
+                              style: const TextStyle(fontSize: 10, color: Colors.teal),
+                            ),
+                          ),
+                          label: Text('${c.name} (${c.email})'),
+                          onPressed: () {
+                            setState(() {
+                              _emailCtrl.text = c.email;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                );
+              },
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+            ),
+
             Text(
               'Masukkan email akun yang sudah terdaftar di aplikasi ini.',
               style: Theme.of(context)

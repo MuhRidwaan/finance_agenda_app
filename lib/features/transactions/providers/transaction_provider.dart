@@ -7,27 +7,60 @@ class TransactionState {
   const TransactionState({
     this.transactions = const [],
     this.isLoading = false,
+    this.isLoadingMore = false,
     this.errorMessage,
+    this.totalBalance = 0,
+    this.totalExpenseToday = 0,
+    this.page = 1,
+    this.totalPages = 1,
+    this.hasMore = true,
+    this.startDate,
+    this.endDate,
+    this.categoryId,
   });
 
   final List<TransactionModel> transactions;
   final bool isLoading;
+  final bool isLoadingMore;
   final String? errorMessage;
+  final double totalBalance;
+  final double totalExpenseToday;
+  final int page;
+  final int totalPages;
+  final bool hasMore;
+  final String? startDate;
+  final String? endDate;
+  final String? categoryId;
 
   TransactionState copyWith({
     List<TransactionModel>? transactions,
     bool? isLoading,
+    bool? isLoadingMore,
     String? errorMessage,
+    double? totalBalance,
+    double? totalExpenseToday,
+    int? page,
+    int? totalPages,
+    bool? hasMore,
+    String? startDate,
+    String? endDate,
+    String? categoryId,
   }) {
     return TransactionState(
       transactions: transactions ?? this.transactions,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       errorMessage: errorMessage,
+      totalBalance: totalBalance ?? this.totalBalance,
+      totalExpenseToday: totalExpenseToday ?? this.totalExpenseToday,
+      page: page ?? this.page,
+      totalPages: totalPages ?? this.totalPages,
+      hasMore: hasMore ?? this.hasMore,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      categoryId: categoryId ?? this.categoryId,
     );
   }
-
-  double get totalBalance =>
-      transactions.fold(0.0, (sum, t) => sum + t.signedAmount);
 
   List<TransactionModel> get recent => transactions.take(5).toList();
 }
@@ -40,15 +73,55 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
 
   final TransactionRepository repository;
 
-  Future<void> fetchTransactions() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+  Future<void> fetchTransactions({
+    String? startDate,
+    String? endDate,
+    String? categoryId,
+    bool isRefresh = true,
+  }) async {
+    final page = isRefresh ? 1 : state.page + 1;
+
+    if (isRefresh) {
+      state = state.copyWith(
+        isLoading: true,
+        errorMessage: null,
+        startDate: startDate,
+        endDate: endDate,
+        categoryId: categoryId,
+        page: 1,
+      );
+    } else {
+      if (!state.hasMore || state.isLoadingMore) return;
+      state = state.copyWith(isLoadingMore: true);
+    }
+
     try {
-      final list = await repository.fetchTransactions();
-      list.sort((a, b) => b.date.compareTo(a.date));
-      state = state.copyWith(transactions: list, isLoading: false);
+      final res = await repository.fetchTransactions(
+        startDate: startDate ?? state.startDate,
+        endDate: endDate ?? state.endDate,
+        categoryId: categoryId ?? state.categoryId,
+        page: page,
+        limit: 20,
+      );
+
+      final newList = isRefresh ? res.items : [...state.transactions, ...res.items];
+
+      state = state.copyWith(
+        transactions: newList,
+        isLoading: false,
+        isLoadingMore: false,
+        page: page,
+        totalPages: res.totalPages,
+        hasMore: page < res.totalPages,
+        totalBalance: res.totalBalance,
+        totalExpenseToday: res.totalExpenseToday,
+      );
     } catch (_) {
       state = state.copyWith(
-          isLoading: false, errorMessage: 'Gagal memuat transaksi.');
+        isLoading: false,
+        isLoadingMore: false,
+        errorMessage: 'Gagal memuat transaksi.',
+      );
     }
   }
 
@@ -59,15 +132,13 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
     required String notes,
   }) async {
     try {
-      final newTx = await repository.createTransaction(
+      await repository.createTransaction(
         categoryId: categoryId,
         amount: amount,
         date: date,
         notes: notes,
       );
-      final updated = [newTx, ...state.transactions]
-        ..sort((a, b) => b.date.compareTo(a.date));
-      state = state.copyWith(transactions: updated);
+      await fetchTransactions(isRefresh: true);
       return true;
     } catch (_) {
       return false;
@@ -82,18 +153,14 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
     required String notes,
   }) async {
     try {
-      final updated = await repository.updateTransaction(
+      await repository.updateTransaction(
         id: id,
         categoryId: categoryId,
         amount: amount,
         date: date,
         notes: notes,
       );
-      final list = state.transactions
-          .map((t) => t.id == id ? updated : t)
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-      state = state.copyWith(transactions: list);
+      await fetchTransactions(isRefresh: true);
       return true;
     } catch (_) {
       return false;
@@ -103,9 +170,7 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
   Future<bool> deleteTransaction(String id) async {
     try {
       await repository.deleteTransaction(id);
-      state = state.copyWith(
-        transactions: state.transactions.where((t) => t.id != id).toList(),
-      );
+      await fetchTransactions(isRefresh: true);
       return true;
     } catch (_) {
       return false;

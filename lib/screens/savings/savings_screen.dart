@@ -41,7 +41,7 @@ class SavingsScreen extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.savings_outlined, size: 64, color: Colors.grey),
+            Icon(Icons.account_balance_wallet_outlined, size: 64, color: Colors.grey),
             SizedBox(height: 12),
             Text(
               'Belum ada goal tabungan.\nBuat goal pertama Anda!',
@@ -120,7 +120,7 @@ class _SavingGoalCard extends StatelessWidget {
                     color: progressColor.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.savings_outlined,
+                  child: Icon(Icons.account_balance_wallet_outlined,
                       color: progressColor, size: 24),
                 ),
                 const SizedBox(width: 12),

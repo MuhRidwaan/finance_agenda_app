@@ -142,8 +142,24 @@ class LocalNotificationService {
         tzDateTime,
         notificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
       );
-    } catch (_) {}
+    } catch (_) {
+      try {
+        final tzDateTime = tz.TZDateTime.from(scheduledDate, tz.local);
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          tzDateTime,
+          notificationDetails,
+          androidScheduleMode: AndroidScheduleMode.inexact,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (_) {}
+    }
   }
 
   /// Menghapus semua penjadwalan reminder untuk agenda tertentu

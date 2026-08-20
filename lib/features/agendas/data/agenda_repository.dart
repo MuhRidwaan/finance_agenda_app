@@ -52,6 +52,17 @@ class AgendaRepository {
     return Agenda.fromJson(response.data['data'] as Map<String, dynamic>);
   }
 
+  /// PUT /api/agendas/:id/status
+  Future<Agenda> updateStatus({
+    required String id,
+    required String status,
+  }) async {
+    final response = await dio.put('/api/agendas/$id/status', data: {
+      'status': status,
+    });
+    return Agenda.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
   /// DELETE /api/agendas/:id
   Future<void> deleteAgenda(String id) async {
     await dio.delete('/api/agendas/$id');

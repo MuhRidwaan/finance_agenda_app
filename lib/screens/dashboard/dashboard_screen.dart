@@ -29,11 +29,12 @@ class DashboardScreen extends ConsumerWidget {
               // 1. Hero balance card
               _HeroCard(
                 balance: txState.totalBalance,
+                expenseToday: txState.totalExpenseToday,
                 isLoading: txState.isLoading,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
-              // 2. Quick actions
+              // 2. Quick actions (Budget & Laporan Baru)
               const _QuickActionsRow(),
               const SizedBox(height: 24),
 
@@ -83,20 +84,24 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
-// HeroCard
+// HeroCard — Menampilkan Total Saldo & Total Pengeluaran Hari Ini
 // ---------------------------------------------------------------------------
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.balance, required this.isLoading});
+  const _HeroCard({
+    required this.balance,
+    required this.expenseToday,
+    required this.isLoading,
+  });
 
   final double balance;
+  final double expenseToday;
   final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 160),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(kBorderRadius),
@@ -108,7 +113,6 @@ class _HeroCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             'Total Saldo',
@@ -117,7 +121,7 @@ class _HeroCard extends StatelessWidget {
                 .bodyMedium
                 ?.copyWith(color: Colors.white70),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           isLoading
               ? const SizedBox(
                   height: 36,
@@ -130,23 +134,38 @@ class _HeroCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize: 32,
+                        fontSize: 30,
                       ),
                 ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Saldo bersih semua transaksi',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: Colors.white60),
-              ),
-              const Icon(Icons.account_balance_wallet_outlined,
-                  color: Colors.white60, size: 20),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.today, color: Colors.white, size: 18),
+                    SizedBox(width: 8),
+                    Text(
+                      'Pengeluaran Hari Ini:',
+                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ],
+                ),
+                Text(
+                  formatRupiah(expenseToday),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -167,16 +186,22 @@ class _QuickActionsRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         _QuickActionItem(
-          icon: Icons.arrow_upward_rounded,
-          label: 'Pemasukan',
+          icon: Icons.receipt_long,
+          label: 'Transaksi',
           color: const Color(0xFF00897B),
           onTap: () => context.go('/transactions'),
         ),
         _QuickActionItem(
-          icon: Icons.arrow_downward_rounded,
-          label: 'Pengeluaran',
-          color: Colors.redAccent,
-          onTap: () => context.go('/transactions'),
+          icon: Icons.pie_chart_outline,
+          label: 'Budget',
+          color: Colors.orange.shade700,
+          onTap: () => context.push('/budget'),
+        ),
+        _QuickActionItem(
+          icon: Icons.bar_chart_outlined,
+          label: 'Laporan',
+          color: Colors.purple.shade600,
+          onTap: () => context.push('/reports'),
         ),
         _QuickActionItem(
           icon: Icons.event_outlined,
@@ -210,13 +235,13 @@ class _QuickActionItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               color: color.withOpacity(0.12),
               borderRadius: BorderRadius.circular(kBorderRadius),
             ),
-            child: Icon(icon, color: color, size: 26),
+            child: Icon(icon, color: color, size: 24),
           ),
           const SizedBox(height: 6),
           Text(
@@ -309,10 +334,6 @@ class _RecentTransactionsSection extends StatelessWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// TransactionListItem — shared widget, dipakai juga di TransactionsScreen
-// ---------------------------------------------------------------------------
 
 class TransactionListItem extends StatelessWidget {
   const TransactionListItem({super.key, required this.transaction});

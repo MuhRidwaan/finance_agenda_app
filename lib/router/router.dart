@@ -11,8 +11,10 @@ import '../features/savings/data/saving_model.dart';
 import '../features/agendas/data/agenda_model.dart';
 import '../screens/agendas/agenda_detail_screen.dart';
 import '../screens/agendas/agendas_screen.dart';
+import '../screens/budget/budget_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
+import '../screens/reports/reports_screen.dart';
 import '../screens/savings/saving_detail_screen.dart';
 import '../screens/savings/savings_screen.dart';
 import '../screens/settings/settings_screen.dart';
@@ -50,6 +52,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/budget',
+        builder: (context, state) => const BudgetScreen(),
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (context, state) => const ReportsScreen(),
       ),
       GoRoute(
         path: '/savings/:id/detail',
@@ -113,10 +123,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-// ---------------------------------------------------------------------------
-// RouterNotifier
-// ---------------------------------------------------------------------------
-
 class _RouterNotifier extends ChangeNotifier {
   _RouterNotifier(this._ref) {
     _ref.listen<AuthState>(authNotifierProvider, (_, __) => notifyListeners());
@@ -125,10 +131,6 @@ class _RouterNotifier extends ChangeNotifier {
   final Ref _ref;
 }
 
-// ---------------------------------------------------------------------------
-// AppShell — 5-tab NavigationBar
-// ---------------------------------------------------------------------------
-
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -136,11 +138,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Watch notification count for badge
-    final notifState = ref.watch(
-      // Lazy import via provider — avoids circular deps
-      _notifCountProvider,
-    );
+    final notifState = ref.watch(_notifCountProvider);
 
     return Scaffold(
       body: navigationShell,
@@ -164,8 +162,8 @@ class AppShell extends ConsumerWidget {
             label: 'Transaksi',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.savings_outlined),
-            selectedIcon: Icon(Icons.savings),
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet),
             label: 'Tabungan',
           ),
           const NavigationDestination(
@@ -188,7 +186,6 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-// Lightweight provider just for the unread count used in the nav badge
 final _notifCountProvider = Provider<int>((ref) {
   return ref.watch(notificationNotifierProvider).unreadCount;
 });

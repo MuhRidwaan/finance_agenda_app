@@ -187,7 +187,7 @@ class AgendaDetailScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Anggota Agenda',
+                  'Anggota Agenda (${currentAgenda.members.isEmpty ? 1 : currentAgenda.members.length})',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -206,38 +206,85 @@ class AgendaDetailScreen extends ConsumerWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                        child: Icon(
-                          Icons.person,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      title: const Text('Pembuat Agenda (Owner)'),
-                      subtitle: const Text('Anda adalah pemilik agenda ini'),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'Owner',
-                          style: TextStyle(
+                child: currentAgenda.members.isEmpty
+                    ? ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                          child: Icon(
+                            Icons.person,
                             color: Theme.of(context).colorScheme.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
+                        title: const Text('Pembuat Agenda (Owner)'),
+                        subtitle: const Text('Anda adalah pemilik agenda ini'),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'Owner',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: currentAgenda.members.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final member = currentAgenda.members[index];
+                          final isOwner = member.role == 'owner';
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              backgroundColor: isOwner
+                                  ? Theme.of(context).colorScheme.primaryContainer
+                                  : Colors.blue.shade50,
+                              child: Icon(
+                                Icons.person,
+                                color: isOwner
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.blue.shade700,
+                              ),
+                            ),
+                            title: Text(member.userName.isNotEmpty
+                                ? member.userName
+                                : 'Anggota Agenda'),
+                            subtitle: Text(member.userEmail.isNotEmpty
+                                ? member.userEmail
+                                : member.userId),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isOwner
+                                    ? Theme.of(context).colorScheme.primary.withOpacity(0.12)
+                                    : Colors.blue.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                isOwner ? 'Owner' : 'Anggota',
+                                style: TextStyle(
+                                  color: isOwner
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.blue.shade700,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
             const SizedBox(height: 24),

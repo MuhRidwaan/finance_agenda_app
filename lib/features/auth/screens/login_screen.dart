@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/auth_repository.dart';
 import '../providers/auth_provider.dart';
@@ -18,6 +19,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
+  bool _rememberMe = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedEmail();
+  }
+
+  Future<void> _loadRememberedEmail() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedEmail = prefs.getString('saved_user_email');
+      final isRemember = prefs.getBool('remember_me_enabled') ?? true;
+      if (savedEmail != null && savedEmail.isNotEmpty && isRemember) {
+        setState(() {
+          _emailCtrl.text = savedEmail;
+          _rememberMe = isRemember;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveRememberedEmail() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_rememberMe) {
+        await prefs.setString('saved_user_email', _emailCtrl.text.trim());
+        await prefs.setBool('remember_me_enabled', true);
+      } else {
+        await prefs.remove('saved_user_email');
+        await prefs.setBool('remember_me_enabled', false);
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -28,6 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    await _saveRememberedEmail();
     await ref.read(authNotifierProvider.notifier).login(
           email: _emailCtrl.text.trim(),
           password: _passwordCtrl.text,
@@ -142,13 +178,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // ── Forgot Password Link ──────────────────────────────
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => _showForgotPasswordSheet(context),
-                      child: const Text('Lupa Kata Sandi?'),
-                    ),
+                  // ── Remember Me & Forgot Password ──────────────────────
+                  Row(
+                    children: [
+                      SizedBox(
+                        height: 24,
+                        width: 24,
+                        child: Checkbox(
+                          value: _rememberMe,
+                          onChanged: (val) {
+                            setState(() {
+                              _rememberMe = val ?? false;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _rememberMe = !_rememberMe;
+                          });
+                        },
+                        child: const Text(
+                          'Ingat Saya',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => _showForgotPasswordSheet(context),
+                        child: const Text('Lupa Kata Sandi?'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
 
@@ -232,7 +294,8 @@ class _ForgotPasswordSheet extends ConsumerStatefulWidget {
   const _ForgotPasswordSheet();
 
   @override
-  ConsumerState<_ForgotPasswordSheet> createState() => _ForgotPasswordSheetState();
+  ConsumerState<_ForgotPasswordSheet> createState() =>
+      _ForgotPasswordSheetState();
 }
 
 class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
@@ -263,7 +326,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
 
     setState(() => _isLoading = true);
     try {
-      final token = await ref.read(authRepositoryProvider).forgotPassword(email);
+      final token =
+          await ref.read(authRepositoryProvider).forgotPassword(email);
       if (token != null && token.isNotEmpty) {
         _tokenCtrl.text = token; // Auto-fill token in dev mode
       }
@@ -274,7 +338,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Token reset telah dibuat. Masukkan token & password baru Anda.'),
+          content: Text(
+              'Token reset telah dibuat. Masukkan token & password baru Anda.'),
           backgroundColor: Colors.green,
         ),
       );
@@ -283,7 +348,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.response?.data?['meta']?['message'] as String? ?? 'Gagal membuat token reset'),
+          content: Text(e.response?.data?['meta']?['message'] as String? ??
+              'Gagal membuat token reset'),
           backgroundColor: Colors.red,
         ),
       );
@@ -291,7 +357,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
+        const SnackBar(
+            content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
       );
     }
   }
@@ -323,7 +390,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password berhasil di-reset! Silakan login dengan password baru.'),
+          content: Text(
+              'Password berhasil di-reset! Silakan login dengan password baru.'),
           backgroundColor: Colors.green,
         ),
       );
@@ -332,7 +400,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.response?.data?['meta']?['message'] as String? ?? 'Gagal reset password'),
+          content: Text(e.response?.data?['meta']?['message'] as String? ??
+              'Gagal reset password'),
           backgroundColor: Colors.red,
         ),
       );
@@ -340,7 +409,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
+        const SnackBar(
+            content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
       );
     }
   }
@@ -363,7 +433,10 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
             children: [
               Text(
                 _isStepTwo ? 'Setel Ulang Password' : 'Lupa Kata Sandi',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               IconButton(
                 icon: const Icon(Icons.close),
@@ -384,7 +457,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'Email',
                 prefixIcon: const Icon(Icons.email_outlined),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 filled: true,
               ),
             ),
@@ -393,10 +467,15 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               onPressed: _isLoading ? null : _requestToken,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               child: _isLoading
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
                   : const Text('Kirim Token Reset'),
             ),
           ] else ...[
@@ -405,7 +484,8 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'Token Reset',
                 prefixIcon: const Icon(Icons.key_outlined),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 filled: true,
               ),
             ),
@@ -416,11 +496,15 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               decoration: InputDecoration(
                 labelText: 'Password Baru',
                 prefixIcon: const Icon(Icons.lock_outline),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 filled: true,
                 suffixIcon: IconButton(
-                  icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(_obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
             ),
@@ -429,10 +513,15 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               onPressed: _isLoading ? null : _resetPassword,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               child: _isLoading
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
                   : const Text('Simpan Password Baru'),
             ),
           ],

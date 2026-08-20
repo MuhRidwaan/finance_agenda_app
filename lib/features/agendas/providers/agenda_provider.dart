@@ -106,6 +106,20 @@ class AgendaNotifier extends StateNotifier<AgendaState> {
     }
   }
 
+  Future<bool> updateStatus({
+    required String id,
+    required String status,
+  }) async {
+    try {
+      final updated = await repository.updateStatus(id: id, status: status);
+      final list = state.agendas.map((a) => a.id == id ? updated : a).toList();
+      state = state.copyWith(agendas: list);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> deleteAgenda(String id) async {
     try {
       await repository.deleteAgenda(id);

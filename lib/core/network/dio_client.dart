@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -11,8 +12,17 @@ import '../services/local_cache_service.dart';
 // Production Server Vercel URL (di-comment untuk debugging local):
 // const String kProductionUrl = 'https://keuangan-go-api.vercel.app';
 
-/// Base URL dibaca dari file .env (fallback ke local ADB reverse 127.0.0.1:8080).
-String get kBaseUrl => dotenv.env['BASE_URL'] ?? 'http://127.0.0.1:8080';
+/// Base URL dibaca dari file .env (fallback pintar 10.0.2.2:8080 untuk Android Emulator).
+String get kBaseUrl {
+  final envUrl = dotenv.env['BASE_URL'];
+  if (envUrl != null && envUrl.isNotEmpty) {
+    return envUrl;
+  }
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return 'http://10.0.2.2:8080';
+  }
+  return 'http://127.0.0.1:8080';
+}
 
 /// Key used to store/retrieve the JWT token in FlutterSecureStorage.
 const String kTokenKey = 'auth_token';
