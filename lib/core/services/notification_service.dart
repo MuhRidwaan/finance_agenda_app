@@ -11,7 +11,8 @@ class LocalNotificationService {
     _init();
   }
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
 
   Future<void> _init() async {
@@ -19,14 +20,15 @@ class LocalNotificationService {
 
     tz.initializeTimeZones();
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidSettings);
 
     await _plugin.initialize(initSettings);
 
     // Request notification permission for Android 13+ (API level 33+)
-    final androidImplementation = _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidImplementation = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
     if (androidImplementation != null) {
       await androidImplementation.requestNotificationsPermission();
     }
@@ -69,8 +71,11 @@ class LocalNotificationService {
   Future<void> scheduleAgendaReminders(Agenda agenda) async {
     await _init();
 
+    // Agenda tanpa jadwal tidak perlu reminder
+    if (agenda.startDate == null) return;
+
     final now = DateTime.now();
-    final startTime = agenda.startDate;
+    final startTime = agenda.startDate!; // non-null dari sini ke bawah
 
     // Jika acara sudah lewat, tidak perlu dijadwalkan
     if (startTime.isBefore(now)) return;
@@ -81,7 +86,8 @@ class LocalNotificationService {
     const androidDetails = AndroidNotificationDetails(
       'agenda_reminder_channel',
       'Pengingat Jadwal Agenda',
-      channelDescription: 'Pengingat otomatis H-1, 2 jam, dan 1 jam sebelum acara dimulai',
+      channelDescription:
+          'Pengingat otomatis H-1, 2 jam, dan 1 jam sebelum acara dimulai',
       importance: Importance.max,
       priority: Priority.high,
       showWhen: true,
@@ -95,7 +101,8 @@ class LocalNotificationService {
       await _scheduleZonedNotification(
         id: baseId + 1,
         title: '🗓️ Pengingat Besok: ${agenda.title}',
-        body: 'Acara "${agenda.title}" akan berlangsung besok pada jam $timeFormat WIB.',
+        body:
+            'Acara "${agenda.title}" akan berlangsung besok pada jam $timeFormat WIB.',
         scheduledDate: hMinus1Time,
         notificationDetails: notificationDetails,
       );
@@ -107,7 +114,8 @@ class LocalNotificationService {
       await _scheduleZonedNotification(
         id: baseId + 2,
         title: '⏰ 2 Jam Lagi: ${agenda.title}',
-        body: 'Acara "${agenda.title}" akan dimulai 2 jam lagi (jam $timeFormat WIB).',
+        body:
+            'Acara "${agenda.title}" akan dimulai 2 jam lagi (jam $timeFormat WIB).',
         scheduledDate: twoHoursBefore,
         notificationDetails: notificationDetails,
       );
@@ -172,6 +180,7 @@ class LocalNotificationService {
   }
 }
 
-final localNotificationServiceProvider = Provider<LocalNotificationService>((ref) {
+final localNotificationServiceProvider =
+    Provider<LocalNotificationService>((ref) {
   return LocalNotificationService();
 });

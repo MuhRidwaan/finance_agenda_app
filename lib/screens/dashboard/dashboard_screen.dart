@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/services/sync_provider.dart';
 import '../../core/utils/formatters.dart';
 import '../../features/notifications/providers/notification_provider.dart';
 import '../../features/transactions/data/transaction_model.dart';
@@ -26,6 +27,9 @@ class DashboardScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 0. Offline sync banner
+              const _OfflineSyncBanner(),
+
               // 1. Hero balance card
               _HeroCard(
                 balance: txState.totalBalance,
@@ -36,6 +40,10 @@ class DashboardScreen extends ConsumerWidget {
 
               // 2. Quick actions (Budget & Laporan Baru)
               const _QuickActionsRow(),
+              const SizedBox(height: 20),
+
+              // 2.5 Wedding Planner Featured Banner
+              const _WeddingPlannerBanner(),
               const SizedBox(height: 24),
 
               // 3. Transaksi terakhir
@@ -400,3 +408,140 @@ class TransactionListItem extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Offline Sync Status Banner
+// ---------------------------------------------------------------------------
+
+class _OfflineSyncBanner extends ConsumerWidget {
+  const _OfflineSyncBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncState = ref.watch(syncNotifierProvider);
+
+    // Only show if offline mode is active, or not connected, or pending items exist
+    if (!syncState.isOfflineMode && syncState.isConnected && syncState.pendingCount == 0) {
+      return const SizedBox.shrink();
+    }
+
+    final isOffline = syncState.isOfflineMode || !syncState.isConnected;
+    final color = isOffline ? Colors.amber.shade900 : const Color(0xFF00897B);
+    final bgColor = isOffline ? Colors.amber.shade50 : const Color(0xFFE0F2F1);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isOffline ? Icons.cloud_off_outlined : Icons.cloud_upload_outlined,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              isOffline
+                  ? (syncState.isOfflineMode
+                      ? 'Mode Offline aktif (${syncState.pendingCount} data di HP)'
+                      : 'Koneksi terputus (${syncState.pendingCount} data di HP)')
+                  : '${syncState.pendingCount} perubahan lokal siap disinkronkan',
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          if (syncState.isConnected && !syncState.isOfflineMode && syncState.pendingCount > 0)
+            syncState.isSyncing
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : TextButton(
+                    onPressed: () => ref.read(syncNotifierProvider.notifier).syncNow(),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text('Sinkronkan', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Wedding Planner Featured Banner
+// ---------------------------------------------------------------------------
+
+class _WeddingPlannerBanner extends StatelessWidget {
+  const _WeddingPlannerBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(kBorderRadius),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE91E63), Color(0xFFAD1457)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(kBorderRadius),
+          onTap: () => context.push('/wedding'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.favorite, color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Wedding Planner',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Kelola checklist, anggaran & undangan nikah',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

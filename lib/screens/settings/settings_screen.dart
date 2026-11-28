@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/dio_client.dart';
+import '../../core/services/sync_provider.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/providers/user_provider.dart';
@@ -34,6 +35,18 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
+          // ── Offline & Sync Section ─────────────────────────────────────
+          Text(
+            'Mode Offline & Sinkronisasi',
+            style: Theme.of(context)
+                .textTheme
+                .labelLarge
+                ?.copyWith(color: Colors.grey, letterSpacing: 1),
+          ),
+          const SizedBox(height: 8),
+          const _OfflineSyncCard(),
+          const SizedBox(height: 24),
+
           // ── Menu Section ─────────────────────────────────────────────
           Text(
             'Kelola',
@@ -49,6 +62,13 @@ class SettingsScreen extends ConsumerWidget {
             elevation: 1,
             child: Column(
               children: [
+                _SettingsTile(
+                  icon: Icons.favorite_outline,
+                  title: 'Wedding Planner',
+                  subtitle: 'Checklist, Budget & Undangan Nikah',
+                  onTap: () => context.push('/wedding'),
+                ),
+                const Divider(height: 1, indent: 56),
                 _SettingsTile(
                   icon: Icons.category_outlined,
                   title: 'Manajemen Kategori',
@@ -500,7 +520,8 @@ class _ChangePasswordSheet extends ConsumerStatefulWidget {
   const _ChangePasswordSheet();
 
   @override
-  ConsumerState<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
+  ConsumerState<_ChangePasswordSheet> createState() =>
+      _ChangePasswordSheetState();
 }
 
 class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
@@ -565,7 +586,8 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e.response?.data?['meta']?['message'] as String? ?? 'Gagal mengubah password',
+            e.response?.data?['meta']?['message'] as String? ??
+                'Gagal mengubah password',
           ),
           backgroundColor: Colors.red,
         ),
@@ -574,7 +596,8 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
+        const SnackBar(
+            content: Text('Terjadi kesalahan'), backgroundColor: Colors.red),
       );
     }
   }
@@ -597,7 +620,10 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             children: [
               Text(
                 'Ubah Kata Sandi',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               IconButton(
                 icon: const Icon(Icons.close),
@@ -612,10 +638,13 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             decoration: InputDecoration(
               labelText: 'Password saat ini',
               prefixIcon: const Icon(Icons.lock_outline),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               filled: true,
               suffixIcon: IconButton(
-                icon: Icon(_obscureOld ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(_obscureOld
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
                 onPressed: () => setState(() => _obscureOld = !_obscureOld),
               ),
             ),
@@ -627,10 +656,13 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             decoration: InputDecoration(
               labelText: 'Password baru',
               prefixIcon: const Icon(Icons.lock_reset_outlined),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               filled: true,
               suffixIcon: IconButton(
-                icon: Icon(_obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(_obscureNew
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
                 onPressed: () => setState(() => _obscureNew = !_obscureNew),
               ),
             ),
@@ -642,11 +674,15 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             decoration: InputDecoration(
               labelText: 'Konfirmasi password baru',
               prefixIcon: const Icon(Icons.lock_clock_outlined),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               filled: true,
               suffixIcon: IconButton(
-                icon: Icon(_obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                icon: Icon(_obscureConfirm
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
+                onPressed: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
               ),
             ),
           ),
@@ -655,13 +691,144 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             onPressed: _isLoading ? null : _submit,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
             ),
             child: _isLoading
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white))
                 : const Text('Simpan Password Baru'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Offline & Sync Management Card
+// ---------------------------------------------------------------------------
+
+class _OfflineSyncCard extends ConsumerWidget {
+  const _OfflineSyncCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncState = ref.watch(syncNotifierProvider);
+    final notifier = ref.read(syncNotifierProvider.notifier);
+
+    return Card(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kBorderRadius)),
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(
+                  syncState.isConnected
+                      ? Icons.cloud_done_outlined
+                      : Icons.cloud_off_outlined,
+                  color: syncState.isConnected
+                      ? const Color(0xFF00897B)
+                      : Colors.orange,
+                  size: 28,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Koneksi: ${syncState.isConnected ? "Terhubung (Online)" : "Terputus (Offline)"}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        syncState.pendingCount > 0
+                            ? '${syncState.pendingCount} perubahan di HP belum tersinkron'
+                            : 'Semua data telah tersimpan aman di server',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: syncState.pendingCount > 0
+                              ? Colors.orange.shade800
+                              : Colors.grey,
+                          fontWeight: syncState.pendingCount > 0
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (syncState.isSyncing)
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  IconButton.filledTonal(
+                    icon: const Icon(Icons.sync, size: 20),
+                    tooltip: 'Sinkronkan Sekarang',
+                    onPressed: syncState.isConnected
+                        ? () async {
+                            final success = await notifier.syncNow();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(success
+                                      ? 'Sinkronisasi berhasil!'
+                                      : 'Gagal sinkronisasi data.'),
+                                  backgroundColor: success
+                                      ? const Color(0xFF00897B)
+                                      : Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                  ),
+              ],
+            ),
+            const Divider(height: 24),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.wifi_off_outlined),
+              title: const Text('Mode Offline',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: const Text(
+                'Data disimpan di HP dan sinkronisasi dijeda',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              value: syncState.isOfflineMode,
+              onChanged: (val) => notifier.toggleOfflineMode(val),
+              activeColor: const Color(0xFF00897B),
+            ),
+            if (syncState.lastSyncedAt != null &&
+                syncState.lastSyncedAt!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.history, size: 14, color: Colors.grey),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Terakhir sinkron: ${syncState.lastSyncedAt!.substring(0, 19).replaceAll("T", " ")}',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

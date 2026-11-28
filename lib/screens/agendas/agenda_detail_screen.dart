@@ -22,29 +22,46 @@ class AgendaDetailScreen extends ConsumerWidget {
     );
 
     final now = DateTime.now();
-    final isOngoing = currentAgenda.startDate.isBefore(now) &&
-        currentAgenda.endDate.isAfter(now);
-    final isPast = currentAgenda.endDate.isBefore(now);
+    final start = currentAgenda.startDate;
+    final end = currentAgenda.endDate;
+
+    final isOngoing =
+        start != null && end != null && start.isBefore(now) && end.isAfter(now);
+    final isPast = end != null && end.isBefore(now);
+    final isUnscheduled = currentAgenda.isUnscheduled;
 
     Color statusColor;
     String statusLabel;
     IconData statusIcon;
-    if (isOngoing) {
+    if (currentAgenda.isCompleted) {
+      statusColor = Colors.green;
+      statusLabel = 'Terlaksana';
+      statusIcon = Icons.check_circle_outline;
+    } else if (currentAgenda.isCancelled) {
+      statusColor = Colors.red;
+      statusLabel = 'Dibatalkan';
+      statusIcon = Icons.cancel_outlined;
+    } else if (isUnscheduled) {
+      statusColor = Colors.orange;
+      statusLabel = 'Rencana';
+      statusIcon = Icons.lightbulb_outline;
+    } else if (isOngoing) {
       statusColor = const Color(0xFF00897B);
       statusLabel = 'Berlangsung';
       statusIcon = Icons.play_circle_fill_outlined;
     } else if (isPast) {
       statusColor = Colors.grey;
-      statusLabel = 'Selesai';
-      statusIcon = Icons.check_circle_outline;
+      statusLabel = 'Lewat';
+      statusIcon = Icons.history_outlined;
     } else {
       statusColor = Colors.blueAccent;
       statusLabel = 'Akan Datang';
       statusIcon = Icons.event_outlined;
     }
 
-    final duration = currentAgenda.endDate.difference(currentAgenda.startDate);
-    final durationText = _formatDuration(duration);
+    final duration =
+        (start != null && end != null) ? end.difference(start) : null;
+    final durationText = duration != null ? _formatDuration(duration) : '-';
 
     return Scaffold(
       appBar: AppBar(
@@ -53,7 +70,8 @@ class AgendaDetailScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit Agenda',
-            onPressed: () => showAgendaFormSheet(context, ref, existing: currentAgenda),
+            onPressed: () =>
+                showAgendaFormSheet(context, ref, existing: currentAgenda),
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
@@ -156,28 +174,52 @@ class AgendaDetailScreen extends ConsumerWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildTimeTile(
-                      context,
-                      icon: Icons.calendar_today,
-                      iconColor: Colors.blueAccent,
-                      title: 'Waktu Mulai',
-                      subtitle: _fmtDt(currentAgenda.startDate),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Divider(height: 1),
-                    ),
-                    _buildTimeTile(
-                      context,
-                      icon: Icons.event_available,
-                      iconColor: Colors.teal,
-                      title: 'Waktu Selesai',
-                      subtitle: _fmtDt(currentAgenda.endDate),
-                    ),
-                  ],
-                ),
+                child: isUnscheduled
+                    ? Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.event_busy_outlined,
+                                color: Colors.orange, size: 20),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Text(
+                              'Agenda ini belum memiliki jadwal.\nTap Edit untuk menambahkan tanggal.',
+                              style: TextStyle(
+                                  color: Colors.orange,
+                                  fontStyle: FontStyle.italic,
+                                  fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          _buildTimeTile(
+                            context,
+                            icon: Icons.calendar_today,
+                            iconColor: Colors.blueAccent,
+                            title: 'Waktu Mulai',
+                            subtitle: start != null ? _fmtDt(start) : '-',
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Divider(height: 1),
+                          ),
+                          _buildTimeTile(
+                            context,
+                            icon: Icons.event_available,
+                            iconColor: Colors.teal,
+                            title: 'Waktu Selesai',
+                            subtitle: end != null ? _fmtDt(end) : '-',
+                          ),
+                        ],
+                      ),
               ),
             ),
             const SizedBox(height: 20),
@@ -193,7 +235,8 @@ class AgendaDetailScreen extends ConsumerWidget {
                       ),
                 ),
                 TextButton.icon(
-                  onPressed: () => showInviteAgendaSheet(context, ref, currentAgenda.id),
+                  onPressed: () =>
+                      showInviteAgendaSheet(context, ref, currentAgenda.id),
                   icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
                   label: const Text('Undang'),
                 ),
@@ -210,7 +253,8 @@ class AgendaDetailScreen extends ConsumerWidget {
                     ? ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
-                          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primaryContainer,
                           child: Icon(
                             Icons.person,
                             color: Theme.of(context).colorScheme.primary,
@@ -222,7 +266,10 @@ class AgendaDetailScreen extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -247,7 +294,9 @@ class AgendaDetailScreen extends ConsumerWidget {
                             contentPadding: EdgeInsets.zero,
                             leading: CircleAvatar(
                               backgroundColor: isOwner
-                                  ? Theme.of(context).colorScheme.primaryContainer
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer
                                   : Colors.blue.shade50,
                               child: Icon(
                                 Icons.person,
@@ -267,7 +316,10 @@ class AgendaDetailScreen extends ConsumerWidget {
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: isOwner
-                                    ? Theme.of(context).colorScheme.primary.withOpacity(0.12)
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .primary
+                                        .withOpacity(0.12)
                                     : Colors.blue.withOpacity(0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -309,8 +361,8 @@ class AgendaDetailScreen extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () =>
-                        showAgendaFormSheet(context, ref, existing: currentAgenda),
+                    onPressed: () => showAgendaFormSheet(context, ref,
+                        existing: currentAgenda),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(

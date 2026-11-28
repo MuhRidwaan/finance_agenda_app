@@ -19,6 +19,7 @@ import '../screens/savings/saving_detail_screen.dart';
 import '../screens/savings/savings_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/transactions/transactions_screen.dart';
+import '../screens/wedding/wedding_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = _RouterNotifier(ref);
@@ -67,6 +68,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final goal = state.extra as SavingGoal;
           return SavingDetailScreen(goal: goal);
         },
+      ),
+      GoRoute(
+        path: '/wedding',
+        builder: (context, state) => const WeddingScreen(),
       ),
       GoRoute(
         path: '/agendas/:id/detail',

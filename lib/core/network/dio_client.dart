@@ -78,19 +78,64 @@ final dioProvider = Provider<Dio>((ref) {
 
   dio.interceptors.add(AuthInterceptor(storage: storage, dio: dio));
   dio.interceptors.add(OfflineCacheInterceptor(cacheService: cacheService));
+  dio.interceptors.add(_ApiErrorInterceptor());
   dio.interceptors.add(
     LogInterceptor(
       request: true,
-      requestHeader: true,
+      requestHeader: false,
       requestBody: true,
       responseHeader: false,
       responseBody: true,
       error: true,
+      logPrint: (obj) => debugPrint('[DIO] $obj'),
     ),
   );
 
   return dio;
 });
+
+// ---------------------------------------------------------------------------
+// API Error Interceptor — extract message dari response JSON
+// ---------------------------------------------------------------------------
+
+/// Intercepts 4xx/5xx responses dan extract error message dari backend response.
+/// Backend Go selalu return: {"meta": {"code": ..., "status": ..., "message": "..."}}
+/// Format error untuk debugging: [METHOD] [PATH] — [HTTP CODE] [MESSAGE]
+class _ApiErrorInterceptor extends Interceptor {
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final response = err.response;
+    String? serverMessage;
+
+    if (response != null && response.data is Map) {
+      final meta = response.data['meta'] as Map?;
+      serverMessage = meta?['message'] as String?;
+    }
+
+    // Build detailed error message dengan endpoint info
+    final method = err.requestOptions.method;
+    final path = err.requestOptions.path;
+    final statusCode =
+        response?.statusCode ?? err.response?.statusCode ?? 'unknown';
+
+    final errorMsg = serverMessage != null
+        ? '[$method] $path — $statusCode: $serverMessage'
+        : '[$method] $path — $statusCode: ${err.message ?? "Unknown error"}';
+
+    debugPrint('[DIO_ERROR] $errorMsg');
+
+    // Re-wrap dengan pesan yang lebih jelas
+    handler.next(
+      DioException(
+        requestOptions: err.requestOptions,
+        response: err.response,
+        type: err.type,
+        error: serverMessage ?? err.error,
+        message: errorMsg,
+      ),
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Offline Cache Interceptor
@@ -114,7 +159,8 @@ class OfflineCacheInterceptor extends Interceptor {
   }
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+      DioException err, ErrorInterceptorHandler handler) async {
     // If request was a GET and experienced connection error / server offline
     if (err.requestOptions.method == 'GET') {
       final cacheKey = err.requestOptions.uri.toString();

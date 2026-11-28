@@ -16,9 +16,9 @@ class Contribution {
   final String userName;
   final double amount; // selalu positif
   final DateTime date;
-  final String type; // "contribute" | "withdraw"
+  final String type; // "contribute" | "withdraw" | "in" | "out"
 
-  bool get isWithdraw => type == 'withdraw';
+  bool get isWithdraw => type == 'withdraw' || type == 'out';
 
   factory Contribution.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
@@ -26,6 +26,9 @@ class Contribution {
         json['user_name'] as String? ??
         user?['name'] as String? ??
         'Anggota';
+    final rawType = (json['type'] as String?)?.toLowerCase() ?? 'in';
+    final isOut = rawType == 'out' || rawType == 'withdraw';
+
     return Contribution(
       id: json['id'] as String,
       goalId: json['goal_id'] as String? ?? '',
@@ -33,7 +36,7 @@ class Contribution {
       userName: userName,
       amount: (json['amount'] as num).toDouble().abs(),
       date: DateTime.parse(json['date'] as String),
-      type: json['type'] as String? ?? 'contribute',
+      type: isOut ? 'withdraw' : 'contribute',
     );
   }
 }
