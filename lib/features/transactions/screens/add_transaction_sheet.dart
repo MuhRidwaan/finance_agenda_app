@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../wallets/data/wallet_model.dart';
+import '../../wallets/providers/wallet_provider.dart';
 import '../data/category_model.dart';
 import '../data/category_repository.dart';
 import '../data/transaction_model.dart';
@@ -48,6 +50,7 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
   late final TextEditingController _notesCtrl;
 
   Category? _selectedCategory;
+  WalletModel? _selectedWallet;
   late DateTime _selectedDate;
   bool _isSubmitting = false;
 
@@ -62,6 +65,7 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
     _notesCtrl = TextEditingController(text: tx?.notes ?? '');
     _selectedDate = tx?.date ?? DateTime.now();
     // Category will be pre-selected once categories load
+    // Wallet will be pre-selected once wallets load (default wallet)
   }
 
   @override
@@ -105,6 +109,7 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
             amount: amount,
             date: dateStr,
             notes: _notesCtrl.text.trim(),
+            walletId: _selectedWallet?.id,
           );
     } else {
       ok = await ref.read(transactionNotifierProvider.notifier).addTransaction(
@@ -112,6 +117,7 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
             amount: amount,
             date: dateStr,
             notes: _notesCtrl.text.trim(),
+            walletId: _selectedWallet?.id,
           );
     }
 
@@ -240,6 +246,70 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
             ),
             const SizedBox(height: 14),
 
+            // ── Dompet (opsional) ─────────────────────────────────────
+            Consumer(
+              builder: (context, ref, child) {
+                final walletState = ref.watch(walletNotifierProvider);
+                final wallets = walletState.wallets;
+
+                // Pre-select default wallet
+                if (_selectedWallet == null && wallets.isNotEmpty && !_isEdit) {
+                  _selectedWallet = walletState.defaultWallet ?? wallets.first;
+                }
+                // Pre-select existing wallet when editing
+                if (_selectedWallet == null &&
+                    _isEdit &&
+                    widget.existing?.walletId != null &&
+                    wallets.isNotEmpty) {
+                  _selectedWallet = wallets
+                      .where((w) => w.id == widget.existing!.walletId)
+                      .firstOrNull;
+                }
+
+                return DropdownButtonFormField<WalletModel?>(
+                  value: _selectedWallet,
+                  decoration: InputDecoration(
+                    labelText: 'Dompet (opsional)',
+                    prefixIcon:
+                        const Icon(Icons.account_balance_wallet_outlined),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    filled: true,
+                  ),
+                  items: [
+                    const DropdownMenuItem<WalletModel?>(
+                      value: null,
+                      child: Text('Semua Dompet / Dompet Utama'),
+                    ),
+                    ...wallets
+                        .map((w) => DropdownMenuItem<WalletModel?>(
+                              value: w,
+                              child: Row(children: [
+                                Container(
+                                  width: 16,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    color: _hexColor(w.color),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(w.name),
+                                if (w.isDefault) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.star_rounded,
+                                      size: 14, color: Colors.amber),
+                                ],
+                              ]),
+                            ))
+                        .toList(),
+                  ],
+                  onChanged: (val) => setState(() => _selectedWallet = val),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+
             // ── Tanggal ───────────────────────────────────────────────
             InkWell(
               onTap: _pickDate,
@@ -292,5 +362,14 @@ class _TransactionFormSheetState extends ConsumerState<_TransactionFormSheet> {
         ),
       ),
     );
+  }
+}
+
+Color _hexColor(String hex) {
+  final clean = hex.replaceAll('#', '');
+  try {
+    return Color(int.parse('FF$clean', radix: 16));
+  } catch (_) {
+    return const Color(0xFF6366F1);
   }
 }

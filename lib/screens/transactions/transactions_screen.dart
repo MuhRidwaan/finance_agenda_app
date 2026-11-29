@@ -6,6 +6,16 @@ import '../../features/transactions/data/transaction_model.dart';
 import '../../features/transactions/providers/transaction_provider.dart';
 import '../../features/transactions/screens/add_transaction_sheet.dart';
 
+// ─── Colour hex parser ───────────────────────────────────────────────────────
+Color _hexColor(String hex) {
+  final clean = hex.replaceAll('#', '');
+  try {
+    return Color(int.parse('FF$clean', radix: 16));
+  } catch (_) {
+    return const Color(0xFF6366F1);
+  }
+}
+
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
@@ -110,7 +120,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           // ── Date Range Filter Bar ─────────────────────────────────
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+            color: Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest
+                .withOpacity(0.5),
             child: Row(
               children: [
                 Expanded(
@@ -118,10 +131,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     onTap: _pickDateRange,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 6, horizontal: 8),
                       child: Row(
                         children: [
-                          const Icon(Icons.filter_alt_outlined, size: 18, color: Color(0xFF00897B)),
+                          const Icon(Icons.filter_alt_outlined,
+                              size: 18, color: Color(0xFF00897B)),
                           const SizedBox(width: 8),
                           Text(
                             _startDate != null && _endDate != null
@@ -129,8 +144,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                 : 'Filter Rentang Tanggal',
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: _startDate != null ? FontWeight.bold : FontWeight.normal,
-                              color: _startDate != null ? const Color(0xFF00897B) : Colors.black87,
+                              fontWeight: _startDate != null
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: _startDate != null
+                                  ? const Color(0xFF00897B)
+                                  : Colors.black87,
                             ),
                           ),
                         ],
@@ -292,14 +311,41 @@ class _TransactionTile extends StatelessWidget {
             .bodyMedium
             ?.copyWith(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text(
-        transaction.notes.isNotEmpty
-            ? transaction.notes
-            : formatTanggal(transaction.date),
-        style:
-            Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (transaction.wallet != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: _hexColor(transaction.wallet!.color).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                    color:
+                        _hexColor(transaction.wallet!.color).withOpacity(0.3)),
+              ),
+              child: Text(
+                transaction.wallet!.name,
+                style: TextStyle(
+                  fontSize: 9,
+                  color: _hexColor(transaction.wallet!.color),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          Text(
+            transaction.notes.isNotEmpty
+                ? transaction.notes
+                : formatTanggal(transaction.date),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: Colors.grey),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

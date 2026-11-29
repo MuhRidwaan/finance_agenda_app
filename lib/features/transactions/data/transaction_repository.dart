@@ -53,7 +53,8 @@ class TransactionRepository {
       final response = await dio.get('/api/transactions', queryParameters: {
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
-        if (categoryId != null && categoryId.isNotEmpty) 'category_id': categoryId,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'category_id': categoryId,
         'page': page,
         'limit': limit,
       });
@@ -103,7 +104,8 @@ class TransactionRepository {
         limit: (data['limit'] as num?)?.toInt() ?? limit,
         totalPages: (data['total_pages'] as num?)?.toInt() ?? 1,
         totalBalance: (data['total_balance'] as num?)?.toDouble() ?? 0,
-        totalExpenseToday: (data['total_expense_today'] as num?)?.toDouble() ?? 0,
+        totalExpenseToday:
+            (data['total_expense_today'] as num?)?.toDouble() ?? 0,
       );
     } catch (_) {
       // Fallback pembacaan offline dari database lokal HP jika koneksi internet terputus
@@ -117,7 +119,8 @@ class TransactionRepository {
     int limit = 20,
   }) async {
     final database = await db.database;
-    final rows = await database.query('local_transactions', orderBy: 'date DESC');
+    final rows =
+        await database.query('local_transactions', orderBy: 'date DESC');
 
     double totalBalance = 0;
     double totalExpenseToday = 0;
@@ -168,6 +171,7 @@ class TransactionRepository {
     required double amount,
     required String date,
     required String notes,
+    String? walletId,
   }) async {
     final newId = _uuid.v4();
     final now = DateTime.now().toIso8601String();
@@ -175,6 +179,7 @@ class TransactionRepository {
     final payload = {
       'id': newId,
       'category_id': categoryId,
+      if (walletId != null && walletId.isNotEmpty) 'wallet_id': walletId,
       'amount': amount,
       'date': date,
       'notes': notes,
@@ -197,8 +202,9 @@ class TransactionRepository {
     try {
       // 2. Coba kirim langsung ke server API jika Online
       final response = await dio.post('/api/transactions', data: payload);
-      final created = TransactionModel.fromJson(response.data['data'] as Map<String, dynamic>);
-      
+      final created = TransactionModel.fromJson(
+          response.data['data'] as Map<String, dynamic>);
+
       // Update status menjadi synced
       await database.update('local_transactions', {'sync_status': 'synced'},
           where: 'id = ?', whereArgs: [created.id]);
@@ -223,6 +229,7 @@ class TransactionRepository {
           type: 'expense',
           icon: 'tag',
         ),
+        walletId: walletId,
       );
     }
   }
@@ -234,9 +241,11 @@ class TransactionRepository {
     required double amount,
     required String date,
     required String notes,
+    String? walletId,
   }) async {
     final payload = {
       'category_id': categoryId,
+      if (walletId != null && walletId.isNotEmpty) 'wallet_id': walletId,
       'amount': amount,
       'date': date,
       'notes': notes,
@@ -259,8 +268,10 @@ class TransactionRepository {
 
     try {
       final response = await dio.put('/api/transactions/$id', data: payload);
-      final updated = TransactionModel.fromJson(response.data['data'] as Map<String, dynamic>);
-      await database.update('local_transactions', {'sync_status': 'synced'}, where: 'id = ?', whereArgs: [id]);
+      final updated = TransactionModel.fromJson(
+          response.data['data'] as Map<String, dynamic>);
+      await database.update('local_transactions', {'sync_status': 'synced'},
+          where: 'id = ?', whereArgs: [id]);
       return updated;
     } catch (_) {
       await syncManager.queueChange(
@@ -280,6 +291,7 @@ class TransactionRepository {
           type: 'expense',
           icon: 'tag',
         ),
+        walletId: walletId,
       );
     }
   }
@@ -287,7 +299,8 @@ class TransactionRepository {
   /// DELETE /api/transactions/:id
   Future<void> deleteTransaction(String id) async {
     final database = await db.database;
-    await database.delete('local_transactions', where: 'id = ?', whereArgs: [id]);
+    await database
+        .delete('local_transactions', where: 'id = ?', whereArgs: [id]);
 
     try {
       await dio.delete('/api/transactions/$id');

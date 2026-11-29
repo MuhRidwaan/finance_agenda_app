@@ -202,7 +202,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         },
                         child: const Text(
                           'Ingat Saya',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w500),
                         ),
                       ),
                       const Spacer(),
@@ -326,11 +327,7 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
 
     setState(() => _isLoading = true);
     try {
-      final token =
-          await ref.read(authRepositoryProvider).forgotPassword(email);
-      if (token != null && token.isNotEmpty) {
-        _tokenCtrl.text = token; // Auto-fill token in dev mode
-      }
+      await ref.read(authRepositoryProvider).forgotPassword(email);
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -339,8 +336,9 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Token reset telah dibuat. Masukkan token & password baru Anda.'),
+              'Instruksi reset password telah dikirim ke email Anda. Cek inbox & folder spam.'),
           backgroundColor: Colors.green,
+          duration: Duration(seconds: 5),
         ),
       );
     } on DioException catch (e) {
@@ -349,7 +347,7 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.response?.data?['meta']?['message'] as String? ??
-              'Gagal membuat token reset'),
+              'Gagal mengirim email reset'),
           backgroundColor: Colors.red,
         ),
       );
@@ -447,7 +445,7 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
           const SizedBox(height: 16),
           if (!_isStepTwo) ...[
             const Text(
-              'Masukkan email akun Anda. Kami akan membuatkan token untuk mengatur ulang password.',
+              'Masukkan email akun Anda. Kami akan mengirimkan token reset password ke email tersebut.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 16),
@@ -479,10 +477,33 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
                   : const Text('Kirim Token Reset'),
             ),
           ] else ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.mark_email_read_outlined,
+                      color: Colors.green.shade700, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Token telah dikirim ke ${_emailCtrl.text.trim()}. Cek inbox atau folder spam.',
+                      style:
+                          TextStyle(color: Colors.green.shade800, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             TextField(
               controller: _tokenCtrl,
               decoration: InputDecoration(
-                labelText: 'Token Reset',
+                labelText: 'Token Reset (dari email)',
                 prefixIcon: const Icon(Icons.key_outlined),
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(14)),

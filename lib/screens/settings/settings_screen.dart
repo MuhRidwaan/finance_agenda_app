@@ -132,7 +132,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Center(
             child: Text(
-              'Finance & Agenda App v1.0.0',
+              'Finance & Agenda App v1.1.0',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall

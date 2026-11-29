@@ -20,6 +20,7 @@ import '../screens/savings/savings_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/transactions/transactions_screen.dart';
 import '../screens/wedding/wedding_screen.dart';
+import '../screens/wallets/wallets_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = _RouterNotifier(ref);
@@ -61,6 +62,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reports',
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: '/wallets',
+        builder: (context, state) => const WalletsScreen(),
       ),
       GoRoute(
         path: '/savings/:id/detail',
@@ -167,8 +172,8 @@ class AppShell extends ConsumerWidget {
             label: 'Transaksi',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
+            icon: Icon(Icons.savings_outlined),
+            selectedIcon: Icon(Icons.savings),
             label: 'Tabungan',
           ),
           const NavigationDestination(

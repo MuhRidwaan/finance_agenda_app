@@ -182,7 +182,7 @@ class _HeroCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// QuickActionsRow
+// QuickActionsRow — scrollable horizontal
 // ---------------------------------------------------------------------------
 
 class _QuickActionsRow extends StatelessWidget {
@@ -190,36 +190,70 @@ class _QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        _QuickActionItem(
-          icon: Icons.receipt_long,
-          label: 'Transaksi',
-          color: const Color(0xFF00897B),
-          onTap: () => context.go('/transactions'),
-        ),
-        _QuickActionItem(
-          icon: Icons.pie_chart_outline,
-          label: 'Budget',
-          color: Colors.orange.shade700,
-          onTap: () => context.push('/budget'),
-        ),
-        _QuickActionItem(
-          icon: Icons.bar_chart_outlined,
-          label: 'Laporan',
-          color: Colors.purple.shade600,
-          onTap: () => context.push('/reports'),
-        ),
-        _QuickActionItem(
-          icon: Icons.event_outlined,
-          label: 'Agenda',
-          color: Colors.blueAccent,
-          onTap: () => context.go('/agendas'),
-        ),
-      ],
+    final actions = [
+      _QuickActionData(
+        icon: Icons.receipt_long,
+        label: 'Transaksi',
+        color: const Color(0xFF00897B),
+        onTap: () => context.go('/transactions'),
+      ),
+      _QuickActionData(
+        icon: Icons.pie_chart_outline,
+        label: 'Budget',
+        color: Colors.orange.shade700,
+        onTap: () => context.push('/budget'),
+      ),
+      _QuickActionData(
+        icon: Icons.bar_chart_outlined,
+        label: 'Laporan',
+        color: Colors.purple.shade600,
+        onTap: () => context.push('/reports'),
+      ),
+      _QuickActionData(
+        icon: Icons.event_outlined,
+        label: 'Agenda',
+        color: Colors.blueAccent,
+        onTap: () => context.go('/agendas'),
+      ),
+      _QuickActionData(
+        icon: Icons.wallet_outlined,
+        label: 'Dompet',
+        color: Colors.teal.shade600,
+        onTap: () => context.push('/wallets'),
+      ),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: actions
+            .map((a) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: _QuickActionItem(
+                    icon: a.icon,
+                    label: a.label,
+                    color: a.color,
+                    onTap: a.onTap,
+                  ),
+                ))
+            .toList(),
+      ),
     );
   }
+}
+
+class _QuickActionData {
+  const _QuickActionData({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
 }
 
 class _QuickActionItem extends StatelessWidget {
@@ -421,7 +455,9 @@ class _OfflineSyncBanner extends ConsumerWidget {
     final syncState = ref.watch(syncNotifierProvider);
 
     // Only show if offline mode is active, or not connected, or pending items exist
-    if (!syncState.isOfflineMode && syncState.isConnected && syncState.pendingCount == 0) {
+    if (!syncState.isOfflineMode &&
+        syncState.isConnected &&
+        syncState.pendingCount == 0) {
       return const SizedBox.shrink();
     }
 
@@ -460,17 +496,28 @@ class _OfflineSyncBanner extends ConsumerWidget {
               ),
             ),
           ),
-          if (syncState.isConnected && !syncState.isOfflineMode && syncState.pendingCount > 0)
+          if (syncState.isConnected &&
+              !syncState.isOfflineMode &&
+              syncState.pendingCount > 0)
             syncState.isSyncing
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : TextButton(
-                    onPressed: () => ref.read(syncNotifierProvider.notifier).syncNow(),
+                    onPressed: () =>
+                        ref.read(syncNotifierProvider.notifier).syncNow(),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text('Sinkronkan', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
+                    child: Text('Sinkronkan',
+                        style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12)),
                   ),
         ],
       ),
@@ -512,7 +559,8 @@ class _WeddingPlannerBanner extends StatelessWidget {
                     color: Colors.white.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.favorite, color: Colors.white, size: 22),
+                  child:
+                      const Icon(Icons.favorite, color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -544,4 +592,3 @@ class _WeddingPlannerBanner extends StatelessWidget {
     );
   }
 }
-

@@ -1,3 +1,4 @@
+import '../../wallets/data/wallet_model.dart';
 import 'category_model.dart';
 
 /// Merepresentasikan satu transaksi keuangan dari API.
@@ -8,6 +9,8 @@ class TransactionModel {
     required this.date,
     required this.notes,
     required this.category,
+    this.walletId,
+    this.wallet,
   });
 
   final String id;
@@ -16,6 +19,8 @@ class TransactionModel {
   final DateTime date;
   final String notes;
   final Category category;
+  final String? walletId;
+  final WalletModel? wallet;
 
   /// Nilai efektif: positif untuk pemasukan, negatif untuk pengeluaran.
   double get signedAmount => category.isIncome ? amount : -amount;
@@ -33,12 +38,16 @@ class TransactionModel {
             icon: 'tag',
           );
 
+    final walletJson = json['wallet'] as Map<String, dynamic>?;
+
     return TransactionModel(
       id: json['id'] as String,
       amount: (json['amount'] as num).toDouble(),
       date: DateTime.parse(json['date'] as String),
       notes: json['notes'] as String? ?? '',
       category: category,
+      walletId: json['wallet_id'] as String?,
+      wallet: walletJson != null ? WalletModel.fromJson(walletJson) : null,
     );
   }
 }

@@ -104,7 +104,8 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
         limit: 20,
       );
 
-      final newList = isRefresh ? res.items : [...state.transactions, ...res.items];
+      final newList =
+          isRefresh ? res.items : [...state.transactions, ...res.items];
 
       state = state.copyWith(
         transactions: newList,
@@ -130,6 +131,7 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
     required double amount,
     required String date,
     required String notes,
+    String? walletId,
   }) async {
     try {
       await repository.createTransaction(
@@ -137,6 +139,7 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
         amount: amount,
         date: date,
         notes: notes,
+        walletId: walletId,
       );
       await fetchTransactions(isRefresh: true);
       return true;
@@ -151,6 +154,7 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
     required double amount,
     required String date,
     required String notes,
+    String? walletId,
   }) async {
     try {
       await repository.updateTransaction(
@@ -159,6 +163,7 @@ class TransactionNotifier extends StateNotifier<TransactionState> {
         amount: amount,
         date: date,
         notes: notes,
+        walletId: walletId,
       );
       await fetchTransactions(isRefresh: true);
       return true;
